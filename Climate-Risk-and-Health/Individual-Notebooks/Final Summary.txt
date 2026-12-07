@@ -1,33 +1,34 @@
 FINAL SUMMARY: CLIMATE RISK AND HEALTH ANALYSIS
 
 PROBLEM
-Each record is one death, and the target is_climate_sensitive shows whether that death was climate-sensitive (1) or not (0). The goal was to predict this from the person's age, gender, zone, location and the weather at the time of death.
+Each record is one death, and the target is_climate_sensitive shows whether that death was climate-sensitive (1) or not (0). The goal was to predict this from the person's age, gender, zone and the weather at the time of death.
 
 DATA
-The dataset had 3,146 records: 2,047 (65%) were climate-sensitive and 1,099 (35%) were not. I dropped ID, created month, temp_range (max minus min temperature) and age_group from the existing columns, and then dropped deathdate.
+The dataset had 3,146 records: 2,047 (65%) were climate-sensitive and 1,099 (35%) were not. I dropped ID, created month, temp_range (max minus min temperature) and age_group (under 5, 5-14, 15-59, 60+) from the existing columns, and then dropped deathdate. Location was excluded as a model feature because almost all locations in the test file do not appear in the training data (only about 2.5% of test rows come from a known location). Latitude and longitude still give the model geographic information.
 
-MODELS COMPARED (same 70/30 stratified split)
-Logistic Regression (balanced): Accuracy 0.7341, Macro F1 0.7135, Class 0 Recall 0.6667, ROC-AUC 0.7425
-Random Forest (balanced): Accuracy 0.7235, Macro F1 0.6949, Class 0 Recall 0.5970, ROC-AUC 0.7431
-Gradient Boosting: Accuracy 0.7267, Macro F1 0.6771, Class 0 Recall 0.4788, ROC-AUC 0.7566
+MODELS COMPARED (same 70/30 stratified split, 944 test records)
+Logistic Regression (balanced): Accuracy 0.7331, Macro F1 0.7133, Class 0 Recall 0.6727, ROC-AUC 0.7581
+Random Forest (balanced): Accuracy 0.7087, Macro F1 0.6781, Class 0 Recall 0.5727, ROC-AUC 0.7419
+Gradient Boosting: Accuracy 0.7203, Macro F1 0.6702, Class 0 Recall 0.4727, ROC-AUC 0.7575
 
 FINAL MODEL
-Balanced Logistic Regression had the best accuracy, macro F1 and class 0 recall. Gradient Boosting had the highest ROC-AUC but missed over half of the non-climate-sensitive cases. Grouped 5-fold cross-validation by location gave similar results (accuracy 0.732, macro F1 0.717, class 0 recall 0.723), so performance holds up on unseen locations.
+Balanced Logistic Regression had the best accuracy, macro F1, class 0 recall and ROC-AUC. Gradient Boosting came close on ROC-AUC but missed over half of the non-climate-sensitive cases. Grouped 5-fold cross-validation by location gave similar results (accuracy 0.7303, macro F1 0.7161, class 0 recall 0.7273), so performance holds up on unseen locations. Tuning the regularisation strength (C) gave no meaningful improvement (test ROC-AUC 0.7548 vs 0.7581 for the default), so the default model was kept.
 
 KEY FINDINGS
 - Age is by far the strongest predictor (correlation -0.44 with the target, and the top feature in the Random Forest). Younger people are more likely to have a climate-sensitive death.
-- The age groups, temperature range and month gave a small improvement in class 0 recall (0.6152 to 0.6667) and ROC-AUC (0.7290 to 0.7425).
+- The new features and removing location improved ROC-AUC from 0.7290 to 0.7581 and class 0 recall from 0.6152 to 0.6727, while accuracy stayed about the same (0.743 to 0.733).
 - The weather variables alone have almost no linear relationship with the target.
 - Error rates were similar across zones and genders, so no group was treated much worse.
-- The model's mistakes are mostly about age. Older people whose deaths were climate-sensitive were often missed (mean age 51.6), and young children whose deaths were not climate-sensitive were often flagged (mean age 2.2).
+- The model's mistakes are mostly about age. Older people whose deaths were climate-sensitive were often missed (mean age 51.65), and young children whose deaths were not climate-sensitive were often flagged (mean age 1.44).
 
 RECOMMENDATIONS
 1. Prioritise young children in climate-related health protection, since age is the strongest signal.
 2. Use the model as a screening aid, not a final decision. It is correct about 73% of the time, so it should support health workers' judgement.
 3. Collect richer data: cause of death, daily weather in the days before death, and more locations.
-4. Improve the model by tuning the decision threshold and the hyperparameters of Random Forest and Gradient Boosting, and testing on more data.
+4. Improve the model by tuning the decision threshold and the tree-based models, and testing on more data.
 
 LIMITATIONS
 - Most records come from a small number of locations, and many records share the same weather values.
 - The target is probably based on cause of death, which is why age is so influential. The results show association, not cause and effect.
-- The models were not heavily tuned, and the test set is only 944 records.
+- The hold-out test set is a random split, so it shares locations with the training data. The grouped cross-validation is the more realistic estimate for new locations.
+- The test set is only 944 records.

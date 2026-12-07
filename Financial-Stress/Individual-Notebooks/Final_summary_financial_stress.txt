@@ -1,0 +1,42 @@
+FINAL SUMMARY: FINANCIAL STRESS PREDICTION FROM MOBILE MONEY DATA
+
+PROBLEM
+The goal was to predict which mobile money customers will experience liquidity stress in the next 30 days (liquidity_stress_next_30d: 1 = stressed, 0 = not stressed), using six months of transaction history. Predictions are scored on Log Loss (60%) and ROC-AUC (40%), so the model has to give well-calibrated probabilities, not just yes/no answers.
+
+DATA
+The training data has 40,000 customers and 184 columns, and the test data has 30,000 customers and 183 columns (no target). About 15% of customers are stressed and 85% are not. There are no missing values, no duplicate rows, no constant columns, and no IDs shared between train and test. A baseline that predicts the average stress rate (15%) for everyone gives a log loss of 0.4227 and ROC-AUC of 0.5.
+
+EXPLORATION
+- Stress rates are almost the same across gender, region, smartphone ownership and earning pattern. Only segment differs: MVC is lowest (about 12.6%), while LVC and HVC are higher (about 17% and 19%).
+- No single numeric column has a correlation with stress above about 0.08. Customers with more deposit activity (agents and volume) and more people sending them money tend to be less stressed, while higher daily average balances show a slight positive link.
+- Many columns are heavily skewed or mostly zeros, which favours tree-based models.
+
+FEATURE ENGINEERING
+Each of the 29 transaction types has six months of history (M1 = most recent, M6 = oldest). For each type I created the six-month average, the variability (standard deviation), the change between the recent three months and the older three months, and the number of months with zero activity. This added 116 features, giving 298 model inputs. The same steps were applied to the test data.
+
+MODELS COMPARED (same 75/25 stratified split: 30,000 training rows, 10,000 validation rows)
+Gradient Boosting: Log Loss 0.2685, ROC-AUC 0.8923
+Logistic Regression: Log Loss 0.3245, ROC-AUC 0.8287
+Random Forest: Log Loss 0.3270, ROC-AUC 0.8618
+Baseline (average rate): Log Loss 0.4227, ROC-AUC 0.5000
+
+Gradient Boosting was best on both metrics. Its log loss is about 36% lower than the baseline.
+
+TUNING
+I tuned Gradient Boosting with randomized search (6 combinations) and 3-fold stratified cross-validation, scored on log loss. The best settings were learning rate 0.05, 15 leaves per tree, at least 50 samples per leaf and L2 regularisation of 1. Tuning gave a small improvement: validation log loss 0.2651 (from 0.2685) and ROC-AUC 0.8954 (from 0.8923). The default model was already close to its best.
+
+FINAL MODEL AND PREDICTIONS
+The tuned model was retrained on all 40,000 training rows and used to predict the probability of stress for the 30,000 test customers. The average predicted stress rate is 0.148, matching the 15% in the training data. Predictions are kept as probabilities (range 0.001 to 0.991, median 0.052) and saved in submission.csv.
+
+RECOMMENDATIONS
+1. Use the predicted probabilities to rank customers and offer early support first to those with the highest scores.
+2. Watch deposit activity and incoming transfers as early-warning signals, since they were the strongest individual links to lower stress.
+3. Monitor the MVC segment separately, because its stress rate differs from the other segments.
+4. Improve the model further by tuning more settings, testing other boosting libraries and checking probability calibration, which matters because log loss is 60% of the score.
+5. Collect a longer history than six months and add customer-level information if available.
+
+LIMITATIONS
+- Results are measured on one validation split, so the real leaderboard score on the test data may differ slightly.
+- Only 6 tuning combinations were tried.
+- The model finds patterns linked to stress, not causes.
+- The submission file contains the columns ID and liquidity_stress_next_30d(the probability of stess).
