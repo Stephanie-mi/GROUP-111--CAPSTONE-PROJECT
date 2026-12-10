@@ -1,10 +1,10 @@
 FINAL SUMMARY: CLIMATE RISK AND HEALTH ANALYSIS
 
 PROBLEM
-Each record is one death, and the target is_climate_sensitive shows whether that death was climate-sensitive (1) or not (0). The goal was to predict this from the person's age, gender, zone and the weather at the time of death.
+Each record represents one death, and the target is_climate_sensitive indicates whether that death was climate-sensitive (1) or not (0). The goal was to predict this from the person's age, gender, zone, and the weather at the time of death.
 
 DATA
-The dataset had 3,146 records: 2,047 (65%) were climate-sensitive and 1,099 (35%) were not. I dropped ID, created month, temp_range (max minus min temperature) and age_group (under 5, 5-14, 15-59, 60+) from the existing columns, and then dropped deathdate. Location was excluded as a model feature because almost all locations in the test file do not appear in the training data (only about 2.5% of test rows come from a known location). Latitude and longitude still give the model geographic information.
+The dataset had 3,146 records: 2,047 (65%) were climate-sensitive and 1,099 (35%) were not. I dropped ID, created month, temp_range (max minus min temperature), and age_group (under 5, 5–14, 15–59, 60+) from the existing columns, and then dropped deathdate. Location was excluded as a model feature because almost all locations in the test file do not appear in the training data (only about 2.5% of test rows come from a known location). Latitude and longitude still provide the model with geographic information.
 
 MODELS COMPARED (same 70/30 stratified split, 944 test records)
 Logistic Regression (balanced): Accuracy 0.7331, Macro F1 0.7133, Class 0 Recall 0.6727, ROC-AUC 0.7581
@@ -12,7 +12,7 @@ Random Forest (balanced): Accuracy 0.7087, Macro F1 0.6781, Class 0 Recall 0.572
 Gradient Boosting: Accuracy 0.7203, Macro F1 0.6702, Class 0 Recall 0.4727, ROC-AUC 0.7575
 
 FINAL MODEL
-Balanced Logistic Regression had the best accuracy, macro F1, class 0 recall and ROC-AUC. Gradient Boosting came close on ROC-AUC but missed over half of the non-climate-sensitive cases. Grouped 5-fold cross-validation by location gave similar results (accuracy 0.7303, macro F1 0.7161, class 0 recall 0.7273), so performance holds up on unseen locations. Tuning the regularisation strength (C) gave no meaningful improvement (test ROC-AUC 0.7548 vs 0.7581 for the default), so the default model was kept.
+Balanced Logistic Regression achieved the best accuracy, macro F1, class 0 recall, and ROC-AUC. Gradient Boosting came close on ROC-AUC but missed over half of the non-climate-sensitive cases. Grouped 5-fold cross-validation by location yielded similar results (accuracy 0.7303, macro F1 0.7161, class 0 recall 0.7273), showing that performance holds up on unseen locations. Tuning the regularisation strength (C) gave no meaningful improvement (test ROC-AUC 0.7548 vs. 0.7581 for the default), so the default model was retained.
 
 KEY FINDINGS
 - Age is by far the strongest predictor (correlation -0.44 with the target, and the top feature in the Random Forest). Younger people are more likely to have a climate-sensitive death.
